@@ -6,6 +6,7 @@ from app.core.profile.api import router as profile_router
 from app.domains.coach.routes import router as coach_router
 from app.domains.experiments.routes import experiments_router, target_metrics_router
 from app.domains.garmin_analytics.routes import (
+    analytics_router,
     body_battery_router,
     daily_aggregates_router,
     dashboard_router,
@@ -19,13 +20,14 @@ from app.domains.garmin_analytics.routes import (
     stress_router,
 )
 from app.domains.garmin_sync.routes import router as ingest_router
-from app.domains.journal.routes import checkins_router, notes_router
+from app.domains.journal.routes import checkins_router, mornings_router, notes_router
 from app.domains.training.routes import training_router
 from app.realtime.routes import router as events_router
 
 
 def register_routers(app: FastAPI) -> None:
     """Register all API routers."""
+    app.include_router(analytics_router)
     app.include_router(ingest_router)
     app.include_router(dashboard_router)
     app.include_router(sleep_router)
@@ -41,6 +43,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(coach_router)
     app.include_router(events_router)
     app.include_router(profile_router)
+    app.include_router(mornings_router)
     app.include_router(checkins_router)
     app.include_router(notes_router)
     app.include_router(experiments_router)

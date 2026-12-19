@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/analytics/overnight/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overnight
+         * @description Inspect a local wake date against original FIT files and recorded runs.
+         */
+        get: operations["get_overnight_api_analytics_overnight__day__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest": {
         parameters: {
             query?: never;
@@ -963,6 +983,30 @@ export interface paths {
          */
         put: operations["put_profile_api_profile_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/mornings/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Morning
+         * @description Read newest first, optionally restricted to revisions known at an instant.
+         */
+        get: operations["get_morning_api_journal_mornings__day__get"];
+        put?: never;
+        /**
+         * Post Morning
+         * @description Append a complete snapshot based on the revision the athlete saw.
+         */
+        post: operations["post_morning_api_journal_mornings__day__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3388,6 +3432,76 @@ export interface components {
             /** Direction Correct */
             direction_correct: boolean;
         };
+        /** MorningEdit */
+        MorningEdit: {
+            /** Expected Revision */
+            expected_revision: number;
+            entry: components["schemas"]["MorningEntry-Input"];
+        };
+        /**
+         * MorningEntry
+         * @description One full observation. Unanswered prompts remain unknown.
+         */
+        "MorningEntry-Input": {
+            /** Fatigue */
+            fatigue?: number | null;
+            /** Soreness */
+            soreness?: number | null;
+            /** Drinks */
+            drinks?: number | null;
+            /** Last Drink Local */
+            last_drink_local?: string | null;
+            /** Illness */
+            illness?: boolean | null;
+            /** Injury */
+            injury?: boolean | null;
+            /** Travel Or Altitude */
+            travel_or_altitude?: boolean | null;
+            /** Unusual Stress */
+            unusual_stress?: boolean | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * MorningEntry
+         * @description One full observation. Unanswered prompts remain unknown.
+         */
+        "MorningEntry-Output": {
+            /** Fatigue */
+            fatigue: number | null;
+            /** Soreness */
+            soreness: number | null;
+            /** Drinks */
+            drinks: number | null;
+            /** Last Drink Local */
+            last_drink_local: string | null;
+            /** Illness */
+            illness: boolean | null;
+            /** Injury */
+            injury: boolean | null;
+            /** Travel Or Altitude */
+            travel_or_altitude: boolean | null;
+            /** Unusual Stress */
+            unusual_stress: boolean | null;
+            /** Note */
+            note: string | null;
+        };
+        /** MorningRevision */
+        MorningRevision: {
+            /**
+             * Wake Date
+             * Format: date
+             */
+            wake_date: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            entry: components["schemas"]["MorningEntry-Output"];
+        };
         /**
          * NightlyHrvTrendPoint
          * @description Daily nightly-HRV trend point with its trailing robust baseline.
@@ -3524,6 +3638,45 @@ export interface components {
             /** State Ref */
             state_ref: string;
             ramp: components["schemas"]["RampSpec"] | null;
+        };
+        /** OvernightTrace */
+        OvernightTrace: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Files */
+            files: components["schemas"]["TraceFile"][];
+            /** Issues */
+            issues: string[];
+            /** Start */
+            start: string | null;
+            /** Stop */
+            stop: string | null;
+            /** Hours */
+            hours: number | null;
+            /**
+             * Stages
+             * @default []
+             */
+            stages: components["schemas"]["StageMarker"][];
+            /**
+             * Heart Rate
+             * @default []
+             */
+            heart_rate: components["schemas"]["TracePoint"][];
+            /**
+             * Hrv
+             * @default []
+             */
+            hrv: components["schemas"]["TracePoint"][];
+            /** Median Hr */
+            median_hr: number | null;
+            /** Average Hrv */
+            average_hrv: number | null;
+            /** Garmin Hrv */
+            garmin_hrv: number | null;
         };
         /**
          * OxygenHealthFlag
@@ -4845,6 +4998,16 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** StageMarker */
+        StageMarker: {
+            /**
+             * Time
+             * Format: date-time
+             */
+            time: string;
+            /** Stage */
+            stage: string;
+        };
         /** StepResponse */
         StepResponse: {
             /** Week */
@@ -5049,6 +5212,29 @@ export interface components {
             threshold_low: number | null;
             /** Threshold High */
             threshold_high: number | null;
+        };
+        /** TraceFile */
+        TraceFile: {
+            /**
+             * Archive
+             * Format: date
+             */
+            archive: string;
+            /** Name */
+            name: string;
+            /** Offsets */
+            offsets: number[];
+            /** Detail */
+            detail: string;
+        };
+        /** TracePoint */
+        TracePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Time */
+            time: string;
         };
         /**
          * TrainingBlockStatus
@@ -5986,6 +6172,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_overnight_api_analytics_overnight__day__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OvernightTrace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     trigger_ingest_api_ingest_post: {
         parameters: {
             query?: never;
@@ -7589,6 +7806,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserProfile-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_morning_api_journal_mornings__day__get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningRevision"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_morning_api_journal_mornings__day__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MorningEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningRevision"];
                 };
             };
             /** @description Validation Error */

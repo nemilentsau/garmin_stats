@@ -10,6 +10,13 @@ from __future__ import annotations
 import sqlite3
 
 _SCHEMA = """
+CREATE TABLE IF NOT EXISTS morning_observations (
+    wake_date TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    recorded_at TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (wake_date, revision)
+);
 CREATE TABLE IF NOT EXISTS daily_checkins (
     id TEXT PRIMARY KEY,
     entry_date TEXT NOT NULL,

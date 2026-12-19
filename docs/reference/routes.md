@@ -3,7 +3,7 @@
 **Status:** generated — do NOT hand-edit. Regenerate after route changes:
 `cd backend && uv run python ../scripts/generate_routes_doc.py`
 
-Backend from the FastAPI OpenAPI schema (73 operations); frontend from `frontend/src/routes`.
+Backend from the FastAPI OpenAPI schema (76 operations); frontend from `frontend/src/routes`.
 
 ## Backend API
 
@@ -21,6 +21,12 @@ Backend from the FastAPI OpenAPI schema (73 operations); frontend from `frontend
 | GET | `/api/activities/runs` | List Runs Route |
 | GET | `/api/activities/runs/{run_id}` | Get Run Route |
 | GET | `/api/activities/runs/{run_id}/series` | Get Run Series Route |
+
+### `analytics`
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/analytics/overnight/{day}` | Get Overnight |
 
 ### `body-battery`
 
@@ -118,6 +124,13 @@ Backend from the FastAPI OpenAPI schema (73 operations); frontend from `frontend
 | POST | `/api/ingest` | Trigger Ingest |
 | GET | `/api/ingest/status` | Get Ingest Status |
 | POST | `/api/ingest/sync` | Trigger Sync |
+
+### `journal`
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/journal/mornings/{day}` | Get Morning |
+| POST | `/api/journal/mornings/{day}` | Post Morning |
 
 ### `notes`
 

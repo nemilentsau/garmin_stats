@@ -7,11 +7,15 @@ shared SQLite schema initialization remains with app bootstrap.
 
 from __future__ import annotations
 
+from datetime import date, datetime
+
 from app.domains.journal.contracts import (
     DailyCheckIn,
+    MorningEntry,
+    MorningRevision,
     Note,
 )
-from app.infra import cache
+from app.infra import cache, sqlite
 from app.infra.jsonstore import JsonStore
 
 _STORE = JsonStore({"daily_checkins", "notes"})
@@ -112,3 +116,46 @@ class SqliteJournalRepository:
 
     def save_note(self, note: Note) -> None:
         save_note(note)
+
+    def morning_history(self, day: str) -> list[MorningRevision]:
+        with sqlite.connect() as con:
+            rows = con.execute(
+                "SELECT * FROM morning_observations WHERE wake_date = ? ORDER BY revision DESC",
+                (day,),
+            )
+            return [
+                MorningRevision.model_validate(
+                    {
+                        "wake_date": day,
+                        "revision": row["revision"],
+                        "recorded_at": row["recorded_at"],
+                        "entry": MorningEntry.model_validate_json(row["data"]),
+                    }
+                )
+                for row in rows
+            ]
+
+    def append_morning(
+        self, day: str, revision: int, entry: MorningEntry
+    ) -> MorningRevision | None:
+        """Check the base revision under the write lock so two tabs cannot clobber edits."""
+        with sqlite.connect() as con, con:
+            con.execute("BEGIN IMMEDIATE")
+            current = con.execute(
+                "SELECT coalesce(max(revision), 0) FROM morning_observations WHERE wake_date = ?",
+                (day,),
+            ).fetchone()[0]
+            if revision != current:
+                return None
+            saved = MorningRevision(
+                wake_date=date.fromisoformat(day),
+                revision=revision + 1,
+                recorded_at=datetime.now().astimezone(),
+                entry=entry,
+            )
+            con.execute(
+                "INSERT INTO morning_observations (wake_date, revision, recorded_at, data) "
+                "VALUES (?, ?, ?, ?)",
+                (day, saved.revision, saved.recorded_at.isoformat(), entry.model_dump_json()),
+            )
+            return saved

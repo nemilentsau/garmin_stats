@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from app.domains.garmin_analytics.adapters import (
     SqliteBiometricRepository,
     SqliteRunsRepository,
 )
+from app.domains.garmin_health.infra.fit_parser.overnight import read_overnight_files
 from app.domains.garmin_sync.dependencies import GarminSyncDependencies
 from app.domains.garmin_sync.infra.factory import build_garmin_sync_infra
 from app.domains.garmin_sync.infra.watcher import DataDirectoryWatcher
@@ -50,6 +52,10 @@ class AppContainer:
     experiments_read_source: ExperimentReadSource
     garmin_sync: GarminSyncDependencies
     garmin_sync_watcher: DataDirectoryWatcher
+
+    def overnight_files(self, day: date):
+        """Read original overnight evidence without running ingest."""
+        return read_overnight_files(self.config.data_dir, day)
 
 
 @lru_cache(maxsize=1)

@@ -11,6 +11,8 @@ from typing import Protocol
 
 from app.domains.journal.contracts import (
     DailyCheckIn,
+    MorningEntry,
+    MorningRevision,
     Note,
 )
 
@@ -35,3 +37,13 @@ class JournalRepository(Protocol):
     ) -> list[Note]: ...
 
     def save_note(self, note: Note) -> None: ...
+
+
+class MorningRepository(Protocol):
+    """Revision history is separate from replaceable legacy check-ins."""
+
+    def morning_history(self, day: str) -> list[MorningRevision]: ...
+
+    def append_morning(
+        self, day: str, revision: int, entry: MorningEntry
+    ) -> MorningRevision | None: ...

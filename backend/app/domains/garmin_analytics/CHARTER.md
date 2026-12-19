@@ -10,11 +10,14 @@ metric-specific raw biometric reads, the current metric analysis and
 selected-day insight implementations for heart rate, HRV, sleep, stress, and body
 battery, and the runs activity mart (list/detail/series reads over the
 running-activity tables `garmin_sync` ingests). It is a read/analytical layer over
-ingested Garmin tables — it acquires no data and normalizes no timestamps.
+ingested Garmin tables. For [overnight inspection](../../../../docs/reference/recovery-evidence.md)
+bootstrap supplies file-level evidence decoded by Garmin health. Analytics
+acquires no data and normalizes no timestamps.
 Strength sessions are not yet parsed; their retained implementation contract is
 `docs/future/strength-activities.md`.
 
 ## Owns
+- Candidate sleep window checks and raw HR and HRV projections (`domain/overnight.py`).
 - Garmin-derived read models and biometric API reads.
 - Dashboard overview (recovery state, score trajectory, evidence, health flags).
 - Daily metric API response wrapping and period summaries.
@@ -53,6 +56,7 @@ Strength sessions are not yet parsed; their retained implementation contract is
 Dashboard, daily metric, and metric-scoped raw/daily/analysis/insight API routes
 for sleep, HRV, skin temperature, heart rate, stress, body battery, respiration,
 and pulse ox — specifically:
+- `/api/analytics/overnight/{day}`
 - `/api/dashboard`, `/api/daily-aggregates`
 - `/api/sleep/{raw,daily,analysis}`
 - `/api/hrv/{raw,daily,analysis,insights}`

@@ -93,6 +93,10 @@ ALLOWLISTED_CROSS_SLICE_IMPORTS = {
     "backend/app/domains/garmin_analytics/contracts/runs.py": {
         GARMIN_HEALTH_CONTRACTS,
     },
+    "backend/app/domains/garmin_analytics/domain/overnight.py": {
+        GARMIN_HEALTH_CONTRACTS,
+        "app.domains.garmin_health.contracts.overnight",
+    },
     "backend/app/domains/garmin_analytics/domain/aggregates/biometric_responses.py": {
         GARMIN_HEALTH_CONTRACTS,
     },

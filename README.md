@@ -9,9 +9,7 @@ All experiment and training content enters through import/upload. The app does n
 
 ## What is shipped
 
-Analytics and Journal are navigation placeholders for recovery research and morning
-check-ins. They do not display findings or collect entries yet.
-
+- [Journal and Analytics](docs/reference/recovery-evidence.md) for morning observations, corrections and inspection of overnight readings from original FIT files.
 - Wellness FIT parsing, local-time normalization, daily metrics, period summaries, metric analysis and a [recovery dashboard](docs/reference/recovery-dashboard.md) with oxygen and thermoregulation flags. The score cannot establish pre-workout recovery.
 - Garmin Connect sync for wellness archives and tracked activities.
 - Running session/lap/series parsing, imperial read models, Runs list/detail pages, strap dynamics, stamina/performance condition, route display, and training-prescription association.
