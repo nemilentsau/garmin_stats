@@ -1,5 +1,5 @@
 {
-  "$description": "FIT message schemas found in HRV_STATUS files. 1 file per day.",
+  "$description": "FIT messages in HRV_STATUS files. An archive date can contain zero, one or multiple summaries.",
   "hrv_value_mesgs": {
     "message_id": 371,
     "records_per_night": "~58",
@@ -15,7 +15,7 @@
         "scale": 128,
         "unit": "ms",
         "description": "5-minute RMSSD in milliseconds. SDK auto-scales (raw / 128).",
-        "filter": "truthy (0 = no reading)"
+        "filter": "Parser retains non-null values, including zero. Check validity before analysis."
       }
     },
     "gotchas": [
@@ -26,11 +26,12 @@
   "hrv_status_summary_mesgs": {
     "message_id": 370,
     "records_per_night": 1,
-    "description": "HRV baseline and status summary — one per night",
+    "description": "HRV baseline and status summary. Check episode identity before selecting a summary.",
     "fields": {
       "timestamp": {
         "type": "datetime",
-        "description": "UTC time",
+        "description": "UTC summary time, omitted from the stored HrvSummary.",
+        "extracted": false,
         "nullable": false
       },
       "weekly_average": {

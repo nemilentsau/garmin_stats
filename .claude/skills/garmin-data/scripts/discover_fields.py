@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: E402
 """
 Discover undocumented FIT message types and fields.
 
@@ -14,27 +15,13 @@ Output is JSON-formatted, ready to paste into reference schema files.
 Usage:
     cd backend && uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py [options]
 
-Examples:
-    # Discover ALL message types in WELLNESS files
-    uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py --file-type WELLNESS
-
-    # Discover a specific unknown message type
-    uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py --file-type WELLNESS --message 233
-
-    # Discover everything in METRICS files (entirely undocumented)
-    uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py --file-type METRICS
-
-    # Discover from a specific day
-    uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py --file-type WELLNESS --day 2026-01-15
-
-    # Scan ALL file types and dump summary
-    uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py --all
+Use --help for filters and sampling options.
 """
 
 import json
 import sys
-from pathlib import Path
 from collections import defaultdict
+from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SKILL_DIR = SCRIPT_DIR.parent
@@ -42,7 +29,9 @@ PROJECT_ROOT = SKILL_DIR.parent.parent.parent
 BACKEND_DIR = PROJECT_ROOT / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.parser import decode_fit_file, get_files_by_day
+from app.core.config import get_app_config
+from app.domains.garmin_health.infra.fit_parser.decode import decode_fit_file
+from app.domains.garmin_health.infra.fit_parser.files import get_files_by_day
 
 
 def analyze_field(values: list) -> dict:
@@ -179,8 +168,8 @@ def main():
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=PROJECT_ROOT / "data",
-        help="Path to data directory",
+        default=get_app_config().data_dir,
+        help="Path to the extracted Garmin wellness data directory",
     )
     parser.add_argument(
         "--file-type",
@@ -209,6 +198,8 @@ def main():
         sys.exit(1)
 
     files_by_day = get_files_by_day(args.data_dir)
+    if not files_by_day:
+        parser.error("No extracted wellness files found")
 
     if not args.file_type and not args.all:
         print("ERROR: Specify --file-type or --all", file=sys.stderr)

@@ -37,11 +37,9 @@
 				{ href: '/training/import', label: 'Import' }
 			]
 		},
-		{
-			label: 'Coach',
-			href: '/coach',
-			subtabs: []
-		}
+		{ label: 'Analytics', href: '/analytics', subtabs: [] },
+		{ label: 'Journal', href: '/journal', subtabs: [] },
+		{ label: 'Coach', href: '/coach', subtabs: [] }
 	];
 
 	const activeSection = $derived.by(
@@ -75,10 +73,11 @@
 				<p class="header-sub">Epix Gen 2</p>
 			</div>
 		</div>
-		<nav class="header-nav">
+		<nav class="header-nav" aria-label="Main">
 			{#each sections as section}
 				<a
 					href={section.href}
+					aria-current={activeSection === section ? 'location' : undefined}
 					class={activeSection === section ? 'active' : ''}
 				>{section.label}</a>
 			{/each}
@@ -86,7 +85,7 @@
 	</header>
 
 	{#if activeSection.subtabs.length > 0}
-		<nav class="subtab-bar">
+		<nav class="subtab-bar" aria-label={activeSection.label}>
 			{#each activeSection.subtabs as tab}
 				<a href={tab.href} class={pathMatches(page.url.pathname, tab.href) ? 'active' : ''}>{tab.label}</a>
 			{/each}
@@ -164,7 +163,7 @@
 		font-size: 11px;
 		padding: 6px 12px;
 		border-radius: 6px;
-		color: #5e7282;
+		color: #95aabb;
 		text-decoration: none;
 		transition: all 0.2s;
 	}

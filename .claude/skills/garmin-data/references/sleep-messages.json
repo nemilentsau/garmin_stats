@@ -1,5 +1,5 @@
 {
-  "$description": "FIT message schemas found in SLEEP_DATA files. 1 file per day.",
+  "$description": "FIT messages in SLEEP_DATA files. The day parser merges files, so archive date alone cannot identify a sleep episode.",
   "sleep_level_mesgs": {
     "message_id": 275,
     "records_per_night": "~15",

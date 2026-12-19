@@ -7,12 +7,12 @@
     "fields": {
       "timestamp": {
         "type": "datetime",
-        "description": "UTC time aligned to logging interval. WARNING: NULL for heart_rate entries (they use timestamp_16 instead)",
+        "description": "Full UTC time. Anchors subsequent compressed timestamps in this monitoring stream.",
         "nullable": true
       },
       "timestamp_16": {
         "type": "uint16",
-        "description": "Compressed 16-bit timestamp offset in seconds. Used by HR entries instead of timestamp. Cannot be trivially converted to absolute time without base timestamp from monitoring_info_mesgs.",
+        "description": "Low 16 bits of Garmin epoch seconds. Reconstruct from the previous full or resolved monitoring timestamp, accounting for rollover.",
         "nullable": true
       },
       "heart_rate": {
@@ -22,6 +22,8 @@
         "filter": "> 0 (zero means no reading)",
         "nullable": true
       },
+      "moderate_activity_minutes": { "type": "int", "rare": true, "extracted": false },
+      "vigorous_activity_minutes": { "type": "int", "rare": true, "extracted": false },
       "activity_type": {
         "type": "enum",
         "values": ["sedentary", "walking", "running", "generic", "cycling", "swimming"],
@@ -94,8 +96,7 @@
     },
     "fields_undocumented": ["35 (int)", "36 (int)", "37 (int)", "38 (int)"],
     "gotchas": [
-      "Heart rate uses timestamp_16, NOT timestamp. msg.get('timestamp') returns None for HR entries.",
-      "Group HR data by file parent directory date, not by timestamp.",
+      "Heart rate may use timestamp_16. Leave time unknown when neither a full timestamp nor a reference for reconstruction is available.",
       "Multiple WELLNESS files per day — always iterate ALL files for a given day."
     ]
   },
@@ -125,7 +126,7 @@
         "unit": "score",
         "range": "1-100 (observed 5-96)",
         "description": "Body Battery level. Higher = more energy. Charges during sleep/rest, drains during activity/stress.",
-        "filter": "none needed — values always valid",
+        "filter": "Parser retains non-null values with a stress_level_time.",
         "extracted": true
       },
       "2": {
@@ -177,8 +178,8 @@
         "type": "uint8",
         "unit": "%",
         "range": "0-100",
-        "description": "Blood oxygen saturation percentage. Normal: 95-100%. Below 90% concerning.",
-        "filter": "truthy (0 = no reading)"
+        "description": "Blood oxygen saturation percentage.",
+        "filter": "Parser retains non-null values, including zero. Check validity before analysis."
       },
       "reading_confidence": {
         "type": "uint8",
@@ -232,13 +233,23 @@
   },
   "monitoring_info_mesgs": {
     "records_per_file": "~2",
-    "description": "File metadata — timestamp base for compressed timestamps. Not currently parsed.",
+    "description": "The parser derives local offset changes from paired UTC and local timestamps.",
     "fields": {
       "timestamp": { "type": "datetime" },
       "local_timestamp": { "type": "local_date_time" },
-      "cycles_to_distance": { "type": "float" },
-      "cycles_to_calories": { "type": "float" }
+      "activity_type": { "type": "list", "extracted": false },
+      "resting_metabolic_rate": { "type": "int", "extracted": false },
+      "cycles_to_distance": { "type": "list", "extracted": false },
+      "cycles_to_calories": { "type": "list", "extracted": false }
     },
+    "fields_undocumented": ["7 (list)"]
+  },
+  "unknown_407": {
+    "description": "Unidentified numeric message 407.",
+    "status": "not_parsed"
+  },
+  "unknown_408": {
+    "description": "Unidentified numeric message 408.",
     "status": "not_parsed"
   },
   "ohr_settings_mesgs": {

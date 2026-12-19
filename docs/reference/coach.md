@@ -3,6 +3,13 @@
 Authoritative description of the shipped local training coach: its evidence boundary,
 memory model, durable queue, revision history, Codex isolation, and UI/API lifecycle.
 
+**Known limitation.** The [workspace](../../backend/app/domains/coach/application/workspace.py)
+exports the schedule and target day's captured state together. It also requests the
+[latest dashboard](../../backend/app/domains/coach/read_gateway.py) without a target-date
+cutoff, even for a past review. A completed card can disagree with the athlete's account,
+and the dashboard can include later observations. See the [incident](../../coach_postmortem.md)
+and the [intended evidence rules](../NORTH_STAR.md#evidence-for-a-decision).
+
 ## Product boundary
 
 Coach is the app's full assistant surface. It starts from analytics and training data the
@@ -13,7 +20,7 @@ states but computes no analytical values.
 
 Evidence has three explicit levels:
 
-- **Authoritative existing evidence:** run/session/lap/series fields and imperial
+- **Inputs supplied to the model:** run/session/lap/series fields and imperial
   projections, training association and captured status/variant/notes/RPE, recovery
   overview evidence, daily metrics, check-ins, and notes.
 - **Descriptive coach transformations:** bounded formatting, whole-session

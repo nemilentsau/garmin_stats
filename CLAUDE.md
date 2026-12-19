@@ -22,7 +22,6 @@
 ## Key Constraints
 - API types flow: Pydantic models/routes → OpenAPI → generated TypeScript.
 - Never hand-write `frontend/src/lib/api-types.ts`; always regenerate via script after backend schema changes.
-- **Data sources & ingest:** two Garmin trees — wellness (`garmin_health_stats/`, ingested → `daily_metrics`) and tracked activities (`garmin_activities/`, downloaded from Garmin Connect every sync; running is parsed into session/lap/series tables and associated with prescribed run cards; strength/breathing parse is still pending). Topology, config paths, and commands are in `docs/reference/data-and-ingest.md` (single source of truth) — do not restate paths here.
 - Period-level stats come from raw readings, never from averaging daily aggregates.
 - **Display units are US imperial** (user rule, 2026-07-11): distance in miles, pace in min/mi, elevation in feet, temperature in °F — matching the user's Garmin Connect profile. Never display km or min/km. Storage and canonical contracts stay FIT-native metric; the backend read layer converts and serves display-ready imperial fields. Garmin-style exceptions stay metric: stride length (m), vertical oscillation (cm), ground contact time (ms).
 - Frontend is display-only: zero statistical computation. All stats, aggregations, derived values, and data transformations (moving averages, smoothing, etc.) come from the backend API. Never compute these in the frontend.
@@ -47,48 +46,12 @@ This file holds durable rules, setup, and pointers — not current-state facts. 
 ## Code Documentation Style
 Docstring/comment conventions (boundary-first, ownership, lifecycle, when to add class/function/test docstrings) live in `docs/reference/code-conventions.md`. Keep in-code docs current in the same change that moves the code.
 
-## Skills
+## Project conventions
 
-Six skills support this project. Each owns specific code layers:
-
-### `garmin-data` — FIT parsing layer
-**Owns:** `backend/app/domains/garmin_health/infra/fit_parser/`, the `backend/app/parser.py` compatibility facade, FIT field names/types/filters, SDK quirks
-**Trigger:** touching FIT parser modules or the parser facade, adding new FIT message types, debugging parse errors, SDK upgrades
-- Skill docs: `.claude/skills/garmin-data/SKILL.md`
-- Verify schemas: `cd backend && uv run python ../.claude/skills/garmin-data/scripts/verify_schemas.py`
-- Discover new fields: `cd backend && uv run python ../.claude/skills/garmin-data/scripts/discover_fields.py --file-type <TYPE>`
-
-### `data-analysis` — aggregation + presentation layers
-**Owns:** Garmin daily/period metric calculators, aggregate response fields, frontend chart configs, stat cards
-**Trigger:** touching `domains/garmin_health/domain/daily_metrics/`, `domains/garmin_analytics/domain/aggregates/`, analytics contracts, or building/modifying charts
-- Skill docs: `.claude/skills/data-analysis/SKILL.md`
-- Pipeline traces go to `.claude/chart-inspections/<metric>-<context>/`. Never overwrite previous trace directories.
-
-### `finding-analyst` — health-data investigation workflow
-**Owns:** Question-led, exploratory, and scout analysis runs over the Garmin dataset; `FINDINGS.md` evidence and update policy
-**Trigger:** investigating a question about the dataset, reviewing a metric area, running a scout pass for candidate signals, or proposing a `FINDINGS.md` update
-- Skill docs: `.claude/skills/finding-analyst/SKILL.md` — run types, confidence tiers, recipes (`RECIPES.md`), and report templates
-- Findings land in `FINDINGS.md`; chart inspections reuse the `data-analysis` trace convention under `.claude/chart-inspections/`
-
-### `analytical-dashboard` — dashboard design system
-**Owns:** Information hierarchy, chart selection, data visualization best practices, number formatting, interaction patterns
-**Trigger:** designing or modifying any dashboard layout, choosing chart types, formatting numbers/stats, evaluating data density or readability
-- Skill docs: `.claude/skills/analytical-dashboard/SKILL.md` — Tufte, Few, Knaflic principles + health platform analysis + shipping checklist
-- **Read before making layout decisions** — prioritizes comprehension over aesthetics
-
-### `ux-design` — frontend interface design (**MANDATORY** for any UI work)
-**Owns:** Frontend UX aesthetics, visual styling, project-specific dashboard rules
-**Trigger:** choosing fonts/colors/spacing, creating or modifying UI prototypes, visual polish
-- **MUST be invoked** before designing pages or making dashboard layout changes — no exceptions
-- Skill docs: `.claude/skills/ux-design/SKILL.md` — project-specific UX rules for the Garmin dashboard, Coach, Today board, and routine schedule surfaces. Includes the **"Cards Are a Last Resort" forcing rule** — apply it before any card/grid layout; the per-metric detail tabs are exempt.
-- Always validate frontend changes with `cd frontend && npm run check`; visually inspect every changed page with browser MCP tools at the desktop web viewport unless mobile/responsive behavior is explicitly in scope
-
-### `testing` — test discipline
-**Owns:** test files in `backend/tests/`, test patterns and conventions
-**Trigger:** writing or reviewing any test, adding test coverage for new features
-- **Read before writing any test** — enforces equivalence-class discipline, branch/boundary coverage, and naming conventions
-- For filesystem/startup code, do not stop at happy-path coverage; include the no-op second-run case.
-- Skill docs: `.claude/skills/testing/SKILL.md`
+- Use the `garmin-data` skill in `.claude/skills/garmin-data/SKILL.md` when changing FIT parsing, debugging a decode, adding messages or upgrading the SDK. It includes the field dictionaries, verification and discovery commands.
+- Start analysis from the question and check the source readings, observation window and missing data. Keep personal findings, plots and snapshots local. See `docs/NORTH_STAR.md` for the evidence rules.
+- Reuse the app's typography and colors. Use tabular figures, align comparable values, preserve time gaps and label units and smoothing windows. Check displayed values against their source.
+- Test observable behavior across distinct cases, boundaries and failures. Include existing data when checking that a missing input leaves state intact.
 
 ## Keeping Docs Current
 
@@ -98,7 +61,6 @@ Each fact has exactly one authoritative home; every other mention links to it. U
 - **`docs/reference/routes.md`**: regenerate via `scripts/generate_routes_doc.py` after route changes
 - **`docs/ARCHITECTURE.md`**: the domain index + code map when a domain is added/removed or the dependency layering changes
 - **`README.md`**: product overview, setup, high-level data-flow narrative — link to the detail, don't restate paths
-- **`FINDINGS.md`**: data analysis findings, data quality observations, open questions
 - Skip updates for internal refactors or code-only changes
 
 **CLAUDE.md acid test:** before adding a line here, ask "will this still be true after a normal refactor?" If it names a path, filename, or command a refactor would move, it belongs in the owning doc — not in this always-loaded file.

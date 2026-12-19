@@ -2,7 +2,8 @@
 
 **Status:** adopted for v3 authoring and runtime decisions.
 
-The system serves a trained runner pursuing a sub-three-hour marathon without a fixed deadline while preserving upper-body physique and lower-body strength. It uses Garmin recovery and activity data, training capture, and authored blocks to pursue measurable progress without treating recovery itself as the objective.
+The [North Star](../NORTH_STAR.md#objectives) defines the athlete's goals. These
+principles apply to training progression (O1).
 
 These principles govern authored training content and the runtime that interprets it. They are requirements, not claims that every automation described below is already implemented; current implementation status lives in [`roadmap.md`](roadmap.md).
 
@@ -24,7 +25,9 @@ Each target tissue belongs to one active bundle. Compound exercises may involve 
 
 ## P5 — Policies, not scripts
 
-Assignments carry explicit variants and machine-readable selection rules. The executed variant is logged. Conditional behavior must not be hidden in prose.
+Assignments carry explicit variants and machine-readable selection rules. Record the
+selected variant as a choice. Follow the [evidence rules](../NORTH_STAR.md#how-coaching-works)
+when discussing what actually happened. Conditional behavior must not be hidden in prose.
 
 ## P6 — Measure what must be protected
 
@@ -52,7 +55,9 @@ The integrated block is compiled and linted for ownership, budgets, scheduling c
 
 ## P12 — Compute the review; ask the human for the residual
 
-The system should compute comparisons that telemetry and capture can answer. Human prompts are reserved for mechanics, motivation, pain, and other evidence the sensors cannot observe.
+When the athlete starts a conversation, compute relevant comparisons from qualified
+measurements. Use what the athlete already said about mechanics, motivation, pain and
+context. Ask only for missing information that would change the advice.
 
 ## P13 — Fuse priors without anchoring to them
 
@@ -60,4 +65,5 @@ Older performance information may bound plausibility with appropriately wide unc
 
 ## Surface rule
 
-Every surface, score, card, and metric must name the objective it serves and the decision it informs. Otherwise it is demoted to supporting evidence or removed.
+Apply the [product decision rule](../NORTH_STAR.md#objectives) to every training surface,
+score, card and metric.
