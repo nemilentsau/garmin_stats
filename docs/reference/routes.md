@@ -191,11 +191,13 @@ Backend from the FastAPI OpenAPI schema (73 operations); frontend from `frontend
 | Route | Kind |
 |---|---|
 | `/` | page |
+| `/analytics` | page |
 | `/body-battery` | page |
 | `/coach` | page |
 | `/experiments` | page |
 | `/heart-rate` | page |
 | `/hrv` | page |
+| `/journal` | page |
 | `/pulse-ox` | page |
 | `/respiration` | page |
 | `/runs` | page |

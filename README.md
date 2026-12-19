@@ -1,24 +1,22 @@
 # Garmin Health Coach
 
-Garmin Health Coach is a local-first training and health application. It ingests Garmin wellness and tracked-activity FIT files, computes deterministic backend analytics, executes imported training content, and gives a local Coach bounded evidence for reviews and chat.
-
-The active product has five centers:
-
-1. a recovery overview and metric drill-downs;
-2. tracked running activities;
-3. the imported v3 training block on Today and Schedule;
-4. Coach reviews/chat with durable evidence and memory;
-5. explicit-date N=1 experiments with manually recorded day-grain exposures.
+Garmin Health Coach is a local-first personal coaching app. It brings together an athlete's
+account, Garmin observations and imported training plans. The [North Star](docs/NORTH_STAR.md)
+defines the goals and [product audit](docs/NORTH_STAR.md#product-audit). The current app
+still uses card logs, button-triggered reviews and a recovery dashboard.
 
 All experiment and training content enters through import/upload. The app does not generate, translate, seed, or derive content bundles.
 
 ## What is shipped
 
-- Wellness FIT parsing, local-time normalization, daily metrics, period summaries, metric analysis/insights, and a validated recovery score with oxygen and thermoregulation flags.
+Analytics and Journal are navigation placeholders for recovery research and morning
+check-ins. They do not display findings or collect entries yet.
+
+- Wellness FIT parsing, local-time normalization, daily metrics, period summaries, metric analysis and a [recovery dashboard](docs/reference/recovery-dashboard.md) with oxygen and thermoregulation flags. The score cannot establish pre-workout recovery.
 - Garmin Connect sync for wellness archives and tracked activities.
 - Running session/lap/series parsing, imperial read models, Runs list/detail pages, strap dynamics, stamina/performance condition, route display, and training-prescription association.
 - Native v3 training import, strict contract validation, L1-L12 activation linting, schedule projection, strength/check-in/RPE capture, tracked-run execution evidence, LTHR measurement evaluation, authored backups, and Coach assessment composition.
-- Coach queued run reviews and chat, hierarchical evidence workspaces, semantic journal/brief memory, durable jobs, and isolated Codex execution.
+- Coach run, day and week reviews, chat, evidence workspaces, journal and brief memory, durable jobs and isolated Codex execution.
 - Experiment preview/import, manual day-grain exposures, and cached N=1 analysis.
 
 Strength and breathing activities download but are not parsed. The v3 registry validates and is stored, but most declared estimators/signals and automated selection rules are not yet executed. Current training work is tracked in [the training roadmap](docs/training/roadmap.md).
@@ -138,4 +136,4 @@ After backend API schema changes, regenerate `frontend/src/lib/api-types.ts` wit
 - [docs/reference/recovery-dashboard.md](docs/reference/recovery-dashboard.md) and [docs/reference/hrv.md](docs/reference/hrv.md) — shipped analytical surfaces.
 - [docs/training/](docs/training/) — training canon, current work, and authored-program index.
 - [docs/future/strength-activities.md](docs/future/strength-activities.md) — the only retained unbuilt implementation spec.
-- `FINDINGS.md` — durable dataset findings and open analytical questions. Gitignored/local-only by policy (not part of this checkout); the shareable presentation is [docs/findings/](docs/findings/).
+- [Historical findings](docs/findings/) and their [limitations](docs/analyst-skills-issues.md). Personal research notes remain local.

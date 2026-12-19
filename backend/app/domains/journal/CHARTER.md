@@ -1,6 +1,6 @@
 # journal — Charter
 
-**Status:** partial — backend shipped (`/api/checkins`, `/api/notes`); no journal frontend route yet (frontend parked)
+The backend serves `/api/checkins` and `/api/notes`. The Journal page is a placeholder with no reads or writes yet.
 **Boundary source of truth for this domain. Update in the same PR that changes the domain.**
 
 Subjective/user-authored context. This domain owns `/api/checkins` and

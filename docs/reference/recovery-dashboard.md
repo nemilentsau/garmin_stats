@@ -2,11 +2,15 @@
 
 **Status:** shipped.
 
-The overview presents one validated physiological-recovery axis plus two independent health-context flags. It is not a workout-readiness, training-load, adaptation, sleep-opportunity, or overall-health score.
+The overview displays a composite of daily readings and two independent context flags.
+Full-day inputs can include the workout itself. Sleep and HRV use the first available
+summary of each type for the date, which may contain several episodes. The calculation
+has no pre-workout cutoff. Its labels describe the series and cannot establish morning
+readiness or justify a training change. See the [product audit](../NORTH_STAR.md#product-audit).
 
 ## Recovery score
 
-The score combines seven daily signals that co-move on the user's recovery axis:
+The score combines seven daily signals:
 
 - recovery-positive: nightly HRV, Body Battery, sleep score;
 - recovery-negative after sign reversal: resting heart rate, daily average heart rate, stress, respiration.
@@ -23,7 +27,7 @@ The raw output is a personal z-score: zero is typical, negative is suppressed, a
 ## State, change, and regimes
 
 - Band: `suppressed` at or below -0.5 z, `typical` strictly between -0.5 and +0.5 z, and `strong` at or above +0.5 z (`domain/recovery_score/thresholds.py::score_band`; exactly ±0.5 resolves to `suppressed`/`strong`, not `typical`).
-- Trend: the latest 7-day mean versus the previous 7-day mean; a change of at least 0.97 z is meaningful.
+- Trend: the app flags a difference of at least 0.97 z between the latest and previous 7-day means.
 - Acute event: a one-day move of at least 1.86 z is reported separately and never replaces the trend.
 - Regime: at least 14 days with the 7-day average outside the typical band, merging returns of at most three days.
 
@@ -60,4 +64,6 @@ Computation lives in `backend/app/domains/garmin_analytics/domain/recovery_score
 
 ## Product boundary
 
-Running activity data now exists, but it is deliberately not folded into this score. The training-state overview described in [`../training/roadmap.md`](../training/roadmap.md) must present progress, load, and constraints as distinct backend-owned lanes instead of stretching the recovery construct.
+The calculation does not use running activity timestamps to exclude post-run readings.
+The [training roadmap](../training/roadmap.md) describes when evidence can inform a choice
+between authored variants.

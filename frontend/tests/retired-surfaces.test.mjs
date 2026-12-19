@@ -59,8 +59,7 @@ test('API client exposes only methods used by the shipped frontend', () => {
 		'createAssistantArtifact',
 		'activateAssistantArtifact',
 		'getCoachReview',
-		'getCoachJob',
-		'getCoachJournal'
+		'getCoachJob'
 	];
 
 	for (const method of retiredMethods) {

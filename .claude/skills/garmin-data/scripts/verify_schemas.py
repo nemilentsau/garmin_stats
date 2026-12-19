@@ -27,6 +27,7 @@ PROJECT_ROOT = SKILL_DIR.parent.parent.parent
 BACKEND_DIR = PROJECT_ROOT / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
+from app.core.config import get_app_config
 from app.domains.garmin_health.infra.fit_parser.decode import decode_fit_file
 from app.domains.garmin_health.infra.fit_parser.files import get_files_by_day
 
@@ -39,6 +40,7 @@ SCHEMA_MAP = {
         "file": "wellness-messages.json",
         "messages": [
             "monitoring_mesgs",
+            "monitoring_info_mesgs",
             "stress_level_mesgs",
             "respiration_rate_mesgs",
             "spo2_data_mesgs",
@@ -348,7 +350,7 @@ def main():
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=PROJECT_ROOT / "data" / "garmin_health_stats",
+        default=get_app_config().data_dir,
         help="Path to the extracted Garmin wellness data directory",
     )
     parser.add_argument(

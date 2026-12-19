@@ -4,9 +4,7 @@
 keystone: the fixture is a clean (0 error, 0 warning) block, so the
 port must reproduce `lint_report.json`'s `errors`, `warnings`, and
 `week_run_miles` exactly. Every other test mutates a deep copy of one shipped
-artifact — one rule, one violation — and asserts the corresponding rule id
-appears in the report, per the one-test-per-branch discipline in
-`.claude/skills/testing/SKILL.md`.
+artifact to isolate one violation and checks the reported rule ID.
 """
 
 from __future__ import annotations
