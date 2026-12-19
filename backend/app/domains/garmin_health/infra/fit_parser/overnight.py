@@ -1,6 +1,6 @@
 """Inspect extracted files without changing canonical ingest or the database."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from app.domains.garmin_health.contracts.overnight import OvernightFile
@@ -11,17 +11,26 @@ from app.domains.garmin_health.infra.fit_parser.timestamps import (
     Breakpoint,
     UtcOffsetTimeline,
     _extract_utc_offset_breakpoints,
-    _shift_iso,
-    parse_datetime,
+    _offset_markers,
 )
+from app.utils.timeutil import parse_iso
+
+
+def _at_offset(instant: datetime, hours: float) -> datetime:
+    if instant.tzinfo is None:
+        raise ValueError("Missing UTC timestamp")
+    return instant.astimezone(timezone(timedelta(hours=hours)))
 
 
 def _read_messages(source: OvernightFile, messages: dict, timeline: UtcOffsetTimeline) -> None:
     def local(value: object) -> datetime:
-        stamp = _shift_iso(parse_datetime(value), timeline)
-        if not stamp:
+        stamp = value if isinstance(value, datetime) else parse_iso(str(value))
+        if stamp is None or stamp.tzinfo is None:
             raise ValueError("Missing timestamp")
-        return datetime.fromisoformat(stamp)
+        hours = timeline.offset_at(stamp)
+        if hours is None:
+            raise ValueError("Missing local offset")
+        return _at_offset(stamp, hours)
 
     if source.kind == "WELLNESS":
         readings = _extract_wellness(messages, source.archive.isoformat()).heart_rate
@@ -43,15 +52,22 @@ def _read_messages(source: OvernightFile, messages: dict, timeline: UtcOffsetTim
         ]
         source.assessments = len(messages.get("sleep_assessment_mesgs", []))
     else:
+        # The HRV clock is independent of the wellness timeline. Keep both so
+        # analytics can detect a shift even when wellness updated after waking.
+        correlations = messages.get("timestamp_correlation_mesgs", [])
+        markers = _offset_markers(correlations)
+        if len(markers) != len(correlations):
+            raise ValueError("Incomplete HRV clock marker")
+        source.clock_markers = [_at_offset(t, offset) for t, offset in markers]
         source.summaries = [
             (local(m.get("timestamp")), m.get("last_night_average"))
             for m in messages.get("hrv_status_summary_mesgs", [])
         ]
-        source.samples = [
-            (local(m.get("timestamp")), m["value"])
-            for m in messages.get("hrv_value_mesgs", [])
-            if m.get("value") is not None
-        ]
+        for msg in messages.get("hrv_value_mesgs", []):
+            slot = local(msg.get("timestamp"))
+            source.hrv_slots.append(slot)
+            if msg.get("value") is not None:
+                source.samples.append((slot, msg["value"]))
 
 
 def _read_day(root: Path, day: date) -> list[OvernightFile]:
@@ -79,6 +95,7 @@ def _read_day(root: Path, day: date) -> list[OvernightFile]:
             source.issues.append("No local offset markers.")
             continue
         try:
+            source.clock_markers = [_at_offset(t, offset) for t, offset in own]
             _read_messages(source, messages, UtcOffsetTimeline(points))
         except ValueError, TypeError, OverflowError:
             source.issues.append("Incomplete or invalid readings.")

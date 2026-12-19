@@ -106,8 +106,13 @@ class UtcOffsetTimeline:
 
 def _extract_utc_offset_breakpoints(messages: dict) -> list[Breakpoint]:
     """Every UTC-offset marker in one decoded WELLNESS file, in message order."""
+    return _offset_markers(messages.get("monitoring_info_mesgs", []))
+
+
+def _offset_markers(records: Iterable[dict]) -> list[Breakpoint]:
+    """Read paired UTC and local clocks from monitoring or HRV correlations."""
     breakpoints: list[Breakpoint] = []
-    for msg in messages.get("monitoring_info_mesgs", []):
+    for msg in records:
         utc_ts = msg.get("timestamp")
         local_raw = msg.get("local_timestamp")
         if utc_ts is None or local_raw is None:

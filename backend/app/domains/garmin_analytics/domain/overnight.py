@@ -1,6 +1,7 @@
 """Review one candidate window. Never pool files to resolve ambiguous nights."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
+from itertools import pairwise
 from statistics import mean, median
 
 from app.domains.garmin_analytics.contracts.overnight import (
@@ -13,7 +14,7 @@ from app.domains.garmin_health.contracts import RunningActivitySession
 from app.domains.garmin_health.contracts.overnight import OvernightFile
 
 
-def _describe(file: OvernightFile, count: int) -> str:
+def _describe(file: OvernightFile, count: int, slots: int) -> str:
     if file.issues:
         return " ".join(file.issues)
     if file.kind == "WELLNESS":
@@ -24,10 +25,54 @@ def _describe(file: OvernightFile, count: int) -> str:
         f"{value if value is not None else '—'} ms at {stamp:%H:%M:%S}"
         for stamp, value in file.summaries
     )
-    return (
-        f"HRV readings in window · {count} of {len(file.samples)}"
-        f" · {summaries or 'no summary'}"
-    )
+    coverage = f"{count} of {len(file.samples)}"
+    if slots:
+        coverage = f"{count} of {slots} timestamped slots"
+    clocks = " → ".join(t.strftime("%z") for t in file.clock_markers)
+    detail = f"HRV readings in window · {coverage} · {summaries or 'no summary'}"
+    return f"{detail} · HRV offsets {clocks}" if clocks else detail
+
+
+def _gap_minutes(points: list[TracePoint], hours: float) -> float:
+    """Include both unobserved edges of the recording in the longest gap."""
+    times = [0.0, *(p.x for p in points), hours]
+    return round(max(b - a for a, b in pairwise(times)) * 60, 1)
+
+
+def _clock_issue(
+    files: list[OvernightFile], hrv: OvernightFile, start: datetime, stop: datetime
+) -> str | None:
+    """A change outside sleep is harmless only with independent clock evidence."""
+    markers = hrv.clock_markers
+    offset = start.utcoffset()
+    if markers:
+        # FIT event and slot times have second resolution. A final marker one
+        # second late corroborates the clock, but its value stays out of the plot.
+        if (
+            len(markers) != 2
+            or markers[0] != start
+            or not hrv.hrv_slots
+            or markers[-1] != max(hrv.hrv_slots)
+            or markers[-1] < start
+            or markers[-1] - stop > timedelta(seconds=1)
+            or any(t.utcoffset() != offset for t in markers)
+        ):
+            return "HRV clock markers disagree with the sleep recording."
+    elif len({o for f in files for o in f.offsets}) > 1:
+        return "Multiple UTC offsets without independent HRV clock markers."
+
+    conflict = "Multiple UTC offsets during the sleep recording."
+    if stop.utcoffset() != offset:
+        return conflict
+    for file in files:
+        if file.kind != "WELLNESS" and file is not hrv:
+            continue
+        times = file.clock_markers if file.kind == "WELLNESS" else file.hrv_slots
+        if any(t.utcoffset() != offset for t in times if start <= t < stop):
+            return conflict
+        if any(t.utcoffset() != offset for t, _ in file.samples if start <= t < stop):
+            return conflict
+    return None
 
 
 def _run_issue(run: RunningActivitySession, start: datetime, stop: datetime) -> str | None:
@@ -35,7 +80,14 @@ def _run_issue(run: RunningActivitySession, start: datetime, stop: datetime) -> 
     # start on an earlier date and still overlap sleep after midnight.
     on_sleep_date = start.date().isoformat() <= run.session_date <= stop.date().isoformat()
     try:
-        began = datetime.fromisoformat(run.start_time_local).replace(tzinfo=None)
+        began = datetime.fromisoformat(run.start_time_local)
+        if began.tzinfo is None:
+            zone = (
+                timezone(timedelta(hours=run.utc_offset_hours))
+                if run.utc_offset_hours is not None
+                else start.tzinfo
+            )
+            began = began.replace(tzinfo=zone)
     except ValueError:
         return "A run has uncertain timing." if on_sleep_date else None
     if began >= stop:
@@ -69,6 +121,7 @@ def inspect_night(
         trace.issues.append("Expected one sleep file with one assessment.")
     if overnight and (len(hrv) != 1 or sum(len(f.summaries) for f in hrv) != 1):
         trace.issues.append("Expected one HRV file with one summary.")
+    start = stop = None
     if len(sleep) == 1:
         record = sleep[0]
         if len(record.starts) == len(record.stops) == 1 and (
@@ -76,19 +129,24 @@ def inspect_night(
             and record.stops[0].date() == day
             and record.stops[0] - record.starts[0] <= timedelta(days=1)
         ):
-            trace.start, trace.stop = record.starts[0], record.stops[0]
-            trace.hours = (trace.stop - trace.start).total_seconds() / 3600
-            trace.stages = [StageMarker(time=t, stage=s) for t, s in record.stages]
-            if not record.stages or any(
-                not trace.start <= t <= trace.stop for t, _ in record.stages
-            ):
+            start, stop = record.starts[0], record.stops[0]
+            # Keep offsets through all comparisons. Only the public trace uses wall time.
+            trace.start = start.replace(tzinfo=None)
+            trace.stop = stop.replace(tzinfo=None)
+            trace.hours = (stop - start).total_seconds() / 3600
+            trace.stages = [
+                StageMarker(time=t.replace(tzinfo=None), stage=s) for t, s in record.stages
+            ]
+            if not record.stages or any(not start <= t <= stop for t, _ in record.stages):
                 trace.issues.append("Sleep stages are missing or outside the window.")
         else:
             trace.issues.append("No unique sleep interval ending on this date.")
 
-    start, stop = trace.start, trace.stop
-    offsets: set[float] = set()
+    if start and stop and len(hrv) == 1 and (reason := _clock_issue(files, hrv[0], start, stop)):
+        trace.issues.append(reason)
+    sleep_source = None
     for file in files:
+        slots = [t for t in file.hrv_slots if start and stop and start <= t < stop]
         points = [
             TracePoint(x=(t - start).total_seconds() / 3600, y=value, time=f"{t:%H:%M:%S}")
             for t, value in file.samples
@@ -102,22 +160,22 @@ def inspect_night(
             continue
         elif file.kind == "HRV_STATUS":
             trace.hrv.extend(points)
+            if len(slots) != len(set(slots)):
+                trace.issues.append("Duplicate HRV timestamps.")
             if stop and any(t < stop for t, _ in file.summaries):
                 trace.issues.append("The HRV summary precedes the end of recorded sleep.")
             if any(t.date() != day for t, _ in file.summaries):
                 trace.issues.append("The HRV summary belongs to another local date.")
-        offsets.update(file.offsets)
-        trace.files.append(
-            TraceFile(
-                archive=file.archive,
-                name=file.name,
-                offsets=file.offsets,
-                detail=_describe(file, len(points)),
-            )
+        source = TraceFile(
+            archive=file.archive,
+            name=file.name,
+            offsets=file.offsets,
+            detail=_describe(file, len(points), len(slots)),
         )
+        trace.files.append(source)
+        if file.kind == "SLEEP_DATA":
+            sleep_source = source
         trace.issues.extend(file.issues)
-    if len(offsets) > 1:
-        trace.issues.append("Multiple UTC offsets make local times ambiguous.")
     if start and stop:
         for run in runs:
             if reason := _run_issue(run, start, stop):
@@ -135,4 +193,10 @@ def inspect_night(
         trace.median_hr = median(p.y for p in trace.heart_rate)
         trace.average_hrv = round(mean(p.y for p in trace.hrv), 1)
         trace.garmin_hrv = hrv[0].summaries[0][1]
+        if trace.hours and sleep_source:
+            sleep_source.detail += (
+                f" · Longest gaps including edges · HR "
+                f"{_gap_minutes(trace.heart_rate, trace.hours):g} min"
+                f" · HRV {_gap_minutes(trace.hrv, trace.hours):g} min"
+            )
     return trace

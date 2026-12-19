@@ -12,7 +12,7 @@ retrieval logic — those live in the domains that depend on it. Full data topol
 and config paths: `docs/reference/data-and-ingest.md`.
 
 ## Owns
-- Read-only per-file overnight evidence, including candidate event boundaries, offset markers and HRV summary times (`infra/fit_parser/overnight.py`).
+- Read-only overnight FIT evidence with fixed-offset local timestamps, sleep events, wellness and HRV clock markers, HRV slots and summary times (`infra/fit_parser/overnight.py`).
 - Canonical parsed Garmin reading rows and day-level containers.
 - Persisted `DailyMetric` contracts and the nullable daily metric stat contracts.
 - Garmin-vocabulary daily metric calculators.
