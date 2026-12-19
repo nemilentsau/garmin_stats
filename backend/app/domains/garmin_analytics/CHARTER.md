@@ -17,7 +17,7 @@ Strength sessions are not yet parsed; their retained implementation contract is
 `docs/future/strength-activities.md`.
 
 ## Owns
-- Candidate sleep window checks and raw HR and HRV projections (`domain/overnight.py`).
+- Candidate sleep window checks, instant-based matching, HR and HRV projections and sampling gaps (`domain/overnight.py`).
 - Garmin-derived read models and biometric API reads.
 - Dashboard overview (recovery state, score trajectory, evidence, health flags).
 - Daily metric API response wrapping and period summaries.
