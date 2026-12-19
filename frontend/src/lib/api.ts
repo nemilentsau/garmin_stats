@@ -121,7 +121,17 @@ async function unwrapResponse<T>(response: ApiResponse<T>): Promise<T> {
 
 const dateQuery = (date?: string) => ({ params: { query: date ? { date } : {} } });
 
+export type MorningEntry = Schemas['MorningEntry-Input'];
+export type MorningRevision = Schemas['MorningRevision'];
+export type OvernightTrace = Schemas['OvernightTrace'];
+
 export const api = {
+	getMorning: (day: string) =>
+		unwrapResponse(client.GET('/api/journal/mornings/{day}', { params: { path: { day } } })),
+	saveMorning: (day: string, body: Schemas['MorningEdit']) =>
+		unwrapResponse(client.POST('/api/journal/mornings/{day}', { params: { path: { day } }, body })),
+	getOvernight: (day: string) =>
+		unwrapResponse(client.GET('/api/analytics/overnight/{day}', { params: { path: { day } } })),
 	getDailyAggregates: async () => {
 		return unwrapResponse(client.GET('/api/daily-aggregates'));
 	},

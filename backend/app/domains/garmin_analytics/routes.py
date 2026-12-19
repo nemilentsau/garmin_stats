@@ -57,6 +57,8 @@ from app.domains.garmin_analytics.contracts import (
     StressDailyResponse,
     StressRawResponse,
 )
+from app.domains.garmin_analytics.contracts.overnight import OvernightTrace
+from app.domains.garmin_analytics.domain.overnight import inspect_night
 
 
 def get_biometrics_repo() -> BiometricReadRepository:
@@ -353,3 +355,12 @@ def get_run_route(repo: RunsRepo, run_id: str):
 def get_run_series_route(repo: RunsRepo, run_id: str):
     """Chart-ready column arrays for one run."""
     return runs_uc.get_run_series(repo, run_id)
+
+
+analytics_router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+
+
+@analytics_router.get("/overnight/{day}")
+def get_overnight(day: Date, runs: RunsRepo) -> OvernightTrace:
+    """Inspect a local wake date against original FIT files and recorded runs."""
+    return inspect_night(day, build_container().overnight_files(day), runs.load_sessions())

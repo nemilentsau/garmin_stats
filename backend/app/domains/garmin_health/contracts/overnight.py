@@ -1,0 +1,19 @@
+"""File-level evidence for read-only sleep inspection, independent of day rollups."""
+
+from dataclasses import dataclass, field
+from datetime import date, datetime
+
+
+@dataclass
+class OvernightFile:
+    archive: date
+    name: str
+    kind: str
+    offsets: list[float] = field(default_factory=list)
+    starts: list[datetime] = field(default_factory=list)
+    stops: list[datetime] = field(default_factory=list)
+    stages: list[tuple[datetime, str]] = field(default_factory=list)
+    assessments: int = 0
+    summaries: list[tuple[datetime, float | None]] = field(default_factory=list)
+    samples: list[tuple[datetime, float]] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)

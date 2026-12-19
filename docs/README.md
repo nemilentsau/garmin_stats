@@ -16,6 +16,7 @@ Each fact has one authoritative home. Other documents link to that owner instead
 | Where helpers/code/docs belong | [`reference/code-conventions.md`](reference/code-conventions.md) |
 | How tracked runs parse, display, associate, and evaluate measurements | [`reference/run-activities.md`](reference/run-activities.md) |
 | How Coach evidence, memory, jobs, and runtime work | [`reference/coach.md`](reference/coach.md) |
+| How to record a morning and inspect the overnight readings | [Journal and Analytics](reference/recovery-evidence.md) |
 | How the recovery overview works | [`reference/recovery-dashboard.md`](reference/recovery-dashboard.md) |
 | How the HRV detail surface separates trend from one-night state | [`reference/hrv.md`](reference/hrv.md) |
 | What governs v3 training and what remains to build | [`training/`](training/) |
@@ -37,6 +38,7 @@ Test-only training artifacts live under `backend/tests/fixtures/training/`, not 
 - [`data-and-ingest.md`](reference/data-and-ingest.md)
 - [`run-activities.md`](reference/run-activities.md)
 - [`coach.md`](reference/coach.md)
+- [`recovery-evidence.md`](reference/recovery-evidence.md)
 - [`recovery-dashboard.md`](reference/recovery-dashboard.md)
 - [`hrv.md`](reference/hrv.md)
 - [`code-conventions.md`](reference/code-conventions.md)
