@@ -45,9 +45,18 @@ def _clock_issue(
     """A change outside sleep is harmless only with independent clock evidence."""
     markers = hrv.clock_markers
     offset = start.utcoffset()
+    # Offsets the wellness clock showed before, during and after the recording.
+    before, during, after = {offset}, set[timedelta | None](), {offset}
+    for file in files:
+        if file.kind == "WELLNESS":
+            for t in (*file.clock_markers, *(t for t, _ in file.samples)):
+                (before if t < start else during if t < stop else after).add(t.utcoffset())
     if markers:
         # FIT event and slot times have second resolution. A final marker one
         # second late corroborates the clock, but its value stays out of the plot.
+        # The instants must match. A marker's offset is a looser label: the first
+        # can lag a change made before sleep and the final one is stamped when
+        # the file closes. Accept another offset only where wellness showed it.
         if (
             len(markers) != 2
             or markers[0] != start
@@ -55,23 +64,20 @@ def _clock_issue(
             or markers[-1] != max(hrv.hrv_slots)
             or markers[-1] < start
             or markers[-1] - stop > timedelta(seconds=1)
-            or any(t.utcoffset() != offset for t in markers)
+            or markers[0].utcoffset() not in before
+            or markers[-1].utcoffset() not in after
         ):
             return "HRV clock markers disagree with the sleep recording."
     elif len({o for f in files for o in f.offsets}) > 1:
         return "Multiple UTC offsets without independent HRV clock markers."
 
-    conflict = "Multiple UTC offsets during the sleep recording."
-    if stop.utcoffset() != offset:
-        return conflict
-    for file in files:
-        if file.kind != "WELLNESS" and file is not hrv:
-            continue
-        times = file.clock_markers if file.kind == "WELLNESS" else file.hrv_slots
-        if any(t.utcoffset() != offset for t in times if start <= t < stop):
-            return conflict
-        if any(t.utcoffset() != offset for t, _ in file.samples if start <= t < stop):
-            return conflict
+    own = (*hrv.hrv_slots, *(t for t, _ in hrv.samples))
+    if (
+        stop.utcoffset() != offset
+        or during - {offset}
+        or any(t.utcoffset() != offset for t in own if start <= t < stop)
+    ):
+        return "Multiple UTC offsets during the sleep recording."
     return None
 
 

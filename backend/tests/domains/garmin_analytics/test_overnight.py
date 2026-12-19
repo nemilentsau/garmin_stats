@@ -200,8 +200,11 @@ def test_parser_keeps_local_events_and_file_identity_without_writes(tmp_path, mo
     messages["1_WELLNESS.fit"]["monitoring_info_mesgs"].append(
         {"timestamp": moment + timedelta(hours=10), "local_timestamp": stamp + 21600}
     )
+    # The HRV file closes after the change, so its final marker takes the new offset.
+    messages["3_HRV_STATUS.fit"]["timestamp_correlation_mesgs"][1]["local_timestamp"] += 3600
     moved = overnight.read_overnight_files(tmp_path, DAY)
     assert moved[2].offsets == [-5, -4]
+    assert moved[2].clock_markers[1].utcoffset() == timedelta(hours=-4)
     assert inspect_night(DAY, moved, []).hrv == night.hrv
     messages["3_HRV_STATUS.fit"]["timestamp_correlation_mesgs"][0]["local_timestamp"] += 3600
     conflict = inspect_night(DAY, overnight.read_overnight_files(tmp_path, DAY), [])
@@ -276,6 +279,43 @@ def test_clock_conflict_withholds_the_whole_recording(files, fault):
     night = inspect_night(DAY, files, [])
     assert night.issues
     assert not night.heart_rate and not night.hrv
+
+
+@pytest.mark.parametrize(
+    ("marker", "seen", "reported"),
+    [
+        ("first", "before", True),
+        ("final", "after", True),
+        ("first", "after", False),
+        ("final", "before", False),
+    ],
+)
+def test_marker_offset_must_match_the_wellness_clock_on_its_side_of_sleep(
+    files, marker, seen, reported
+):
+    """The first marker can lag an earlier change. The final one is stamped at file close."""
+    _, hrv, previous, current = files
+    expected = inspect_night(DAY, files, [])
+    other = timezone(timedelta(hours=-4))
+    last = END - timedelta(minutes=5)
+    hrv.clock_markers = [START, last]
+    hrv.hrv_slots = [START, last]
+    index = 0 if marker == "first" else 1
+    hrv.clock_markers[index] = hrv.clock_markers[index].astimezone(other)
+    if seen == "before":
+        previous.samples.append(((START - timedelta(hours=2)).astimezone(other), 90))
+        previous.offsets.append(-4)
+    else:
+        current.samples.append(((END + timedelta(hours=3)).astimezone(other), 90))
+        current.offsets.append(-4)
+    night = inspect_night(DAY, files, [])
+    if reported:
+        assert night.issues == []
+        assert night.heart_rate == expected.heart_rate and night.hrv == expected.hrv
+        assert (night.median_hr, night.average_hrv) == (55, 45)
+    else:
+        assert night.issues == ["HRV clock markers disagree with the sleep recording."]
+        assert not night.heart_rate and not night.hrv
 
 
 def test_run_in_another_zone_is_compared_by_instant(files):
