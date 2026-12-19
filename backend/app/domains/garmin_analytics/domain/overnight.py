@@ -31,17 +31,19 @@ def _describe(file: OvernightFile, count: int) -> str:
 
 
 def _run_issue(run: RunningActivitySession, start: datetime, stop: datetime) -> str | None:
-    if not start.date().isoformat() <= run.session_date <= stop.date().isoformat():
-        return None
+    # Only use the session date to scope incomplete records. A timed run can
+    # start on an earlier date and still overlap sleep after midnight.
+    on_sleep_date = start.date().isoformat() <= run.session_date <= stop.date().isoformat()
     try:
         began = datetime.fromisoformat(run.start_time_local).replace(tzinfo=None)
     except ValueError:
-        return "A run has uncertain timing."
-    if began < stop:
-        if run.elapsed_time_s is None:
-            return "A run has uncertain duration."
-        if began + timedelta(seconds=run.elapsed_time_s) > start:
-            return "A recorded run overlaps the sleep window."
+        return "A run has uncertain timing." if on_sleep_date else None
+    if began >= stop:
+        return None
+    if run.elapsed_time_s is None:
+        return "A run has uncertain duration." if on_sleep_date else None
+    if began + timedelta(seconds=run.elapsed_time_s) > start:
+        return "A recorded run overlaps the sleep window."
     return None
 
 

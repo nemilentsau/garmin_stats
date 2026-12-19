@@ -110,6 +110,7 @@ def test_withholds_ambiguous_or_unusable_measurements(files, fault, reason):
         (START - timedelta(minutes=30), 1801, True),
         (END, 1800, False),
         (END - timedelta(seconds=1), None, True),
+        (START - timedelta(days=2), None, False),
     ],
 )
 def test_recorded_run_overlap(files, start, seconds, blocked):
@@ -121,6 +122,28 @@ def test_recorded_run_overlap(files, start, seconds, blocked):
         elapsed_time_s=seconds,
     )
     assert bool(inspect_night(DAY, files, [run]).issues) is blocked
+
+
+@pytest.mark.parametrize("seconds", [900, 901])
+def test_run_crossing_midnight_before_sleep(files, seconds):
+    sleep = files[0]
+    sleep.starts = [datetime(2025, 1, 2, 0, 5)]
+    sleep.stages = [(sleep.starts[0], "light"), (END, "rem")]
+    run = RunningActivitySession(
+        id="late",
+        source_file="run",
+        session_date="2025-01-01",
+        start_time_local="2025-01-01T23:50:00",
+        elapsed_time_s=seconds,
+    )
+    night = inspect_night(DAY, files, [run])
+    if seconds == 900:
+        assert night.issues == []
+        assert night.median_hr == 60
+    else:
+        assert night.issues == ["A recorded run overlaps the sleep window."]
+        assert night.median_hr is night.average_hrv is None
+        assert not night.heart_rate and not night.hrv
 
 
 def test_parser_keeps_local_events_and_file_identity_without_writes(tmp_path, monkeypatch):
